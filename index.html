@@ -60,7 +60,7 @@ header p{margin:6px 0 0;opacity:.92;max-width:52ch}
     <p>Da clic en tu número para abrir tu puerta. Hay 14 tarjetas de regalo escondidas entre las 40 puertas.</p>
   </div>
   <div class="side">
-    <button class="music" id="music" aria-pressed="false"><span class="eq"><i></i><i></i><i></i></span><span id="mLabel">Poner música</span></button>
+    <button class="music on" id="music" aria-pressed="true"><span class="eq"><i></i><i></i><i></i></span><span id="mLabel">Quitar música</span></button>
     <div class="tally" id="tally"></div>
   </div>
 </header>
@@ -241,6 +241,17 @@ function stopMusic(){
   $('music').classList.remove('on');$('music').setAttribute('aria-pressed','false');$('mLabel').textContent='Poner música';
 }
 $('music').addEventListener('click',()=>musicOn?stopMusic():startMusic());
+/* música automática: intenta sonar al cargar; si el navegador la bloquea, arranca con el primer toque en la página */
+let wanted=true;
+$('music').addEventListener('click',()=>{wanted=musicOn});
+function kick(e){
+  if(e&&e.target.closest&&e.target.closest('#music'))return;
+  if(!wanted)return;
+  if(!musicOn)startMusic();else if(ac&&ac.state!=='running')ac.resume();
+  if(ac&&ac.state==='running')['pointerdown','keydown','touchstart'].forEach(t=>removeEventListener(t,kick,true));
+}
+['pointerdown','keydown','touchstart'].forEach(t=>addEventListener(t,kick,true));
+startMusic();
 function sfxOpen(){if(!audio())return;ac.resume();const t=ac.currentTime;[0,.05,.1].forEach((x,i)=>jingle(t+x,.06));}
 function sfxWin(){if(!audio())return;const t=ac.currentTime;['C5','E5','G5','C5','E5','G5'].forEach((n,i)=>bell(F[n]*(i>2?2:1),t+i*.09,.5,.18));}
 function sfxLose(){if(!audio())return;const t=ac.currentTime;bell(F.E4,t,.4,.15);bell(F.C4,t+.2,.6,.15);}
@@ -248,7 +259,6 @@ function sfxLose(){if(!audio())return;const t=ac.currentTime;bell(F.E4,t,.4,.15)
 /* abrir puertas */
 function openDoor(i){
   if(st.opened.includes(i))return;
-  if(!musicOn&&!startedOnce){startedOnce=true;startMusic()}
   st.opened.push(i);save();
   const c=$('c'+i);
   c.insertAdjacentHTML('afterbegin',insideHTML(i));
@@ -271,7 +281,6 @@ function openDoor(i){
     }
   },700);
 }
-let startedOnce=false;
 
 $('grid').addEventListener('click',e=>{const b=e.target.closest('.door');if(b)openDoor(+b.dataset.i)});
 $('modal').addEventListener('click',e=>{
